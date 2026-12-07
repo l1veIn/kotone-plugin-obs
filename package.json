@@ -1,0 +1,21 @@
+{
+  "name": "@kotone-plugins/obs",
+  "version": "0.2.0",
+  "description": "连接本机 OBS Studio（obs-websocket v5）：切场景、开停录屏与推流、保存高光回放",
+  "license": "MIT",
+  "kotone": {
+    "id": "obs",
+    "command": "kotone-plugin-obs.exe",
+    "args": []
+  },
+  "files": [
+    "plugin.toml",
+    "README.md",
+    "messages",
+    "skills",
+    "automations",
+    "app",
+    "bin",
+    "kotone-plugin-obs.exe"
+  ]
+}

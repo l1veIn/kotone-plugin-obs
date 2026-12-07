@@ -1,0 +1,139 @@
+manifest_version = 2
+kotone = ">=0.2"
+bridge_api = 1
+id = "obs"
+name = "OBS 控台"
+version = "0.2.0"
+description = "连接本机 OBS Studio（obs-websocket v5）：切场景、开停录屏与推流、保存高光回放"
+activation = "always"
+
+[[tools]]
+name = "obs.status"
+title = "查看 OBS 状态"
+description = "查看 OBS Studio 当前连接状态、版本号、当前场景、场景列表、录屏、推流、回放缓存状态与最近一次保存的回放路径。"
+effect = "read"
+visible_to = ["companion", "automation", "external", "page"]
+input_schema = { type = "object", additionalProperties = false, properties = {} }
+
+[[tools]]
+name = "obs.scenes"
+title = "查看场景列表"
+description = "获取 OBS Studio 当前可用场景列表以及当前主画面场景名称。"
+effect = "read"
+visible_to = ["companion", "automation", "external", "page"]
+input_schema = { type = "object", additionalProperties = false, properties = {} }
+
+[[tools]]
+name = "obs.switch_scene"
+title = "切换场景"
+description = "将 OBS Studio 的当前主画面切换到指定场景。"
+effect = "local"
+visible_to = ["companion", "automation", "external", "page"]
+input_schema = { type = "object", additionalProperties = false, required = ["scene"], properties = { scene = { type = "string", minLength = 1, maxLength = 256, description = "要切换到的 OBS 场景名称" } } }
+
+[[tools]]
+name = "obs.record"
+title = "控制录屏"
+description = "查看或控制 OBS Studio 录屏：start 开始录屏、stop 停止录屏、toggle 切换录屏、status 查看当前录屏状态（默认 status）。"
+effect = "local"
+visible_to = ["companion", "automation", "external", "page"]
+input_schema = { type = "object", additionalProperties = false, properties = { action = { type = "string", enum = ["start", "stop", "toggle", "status"], description = "操作类型：start / stop / toggle / status（默认 status）" } } }
+
+[[tools]]
+name = "obs.stream"
+title = "控制推流"
+description = "查看或控制 OBS Studio 直播推流：start 开始推流、stop 停止推流、toggle 切换推流、status 查看当前推流状态（默认 status）。"
+effect = "external"
+visible_to = ["companion", "automation", "external", "page"]
+input_schema = { type = "object", additionalProperties = false, properties = { action = { type = "string", enum = ["start", "stop", "toggle", "status"], description = "操作类型：start / stop / toggle / status（默认 status）" } } }
+
+[[tools]]
+name = "obs.replay_buffer"
+title = "控制回放缓存"
+description = "查看或控制 OBS Studio 回放缓存：start 开启、stop 关闭、status 查看当前回放缓存状态（默认 status）。"
+effect = "local"
+visible_to = ["companion", "automation", "external", "page"]
+input_schema = { type = "object", additionalProperties = false, properties = { action = { type = "string", enum = ["start", "stop", "status"], description = "操作类型：start / stop / status（默认 status）" } } }
+
+[[tools]]
+name = "obs.save_replay"
+title = "保存高光回放"
+description = "触发 OBS Studio 立刻将当前回放缓存保存为高光切片视频文件（需先开启回放缓存）。"
+effect = "local"
+visible_to = ["companion", "automation", "external", "page"]
+input_schema = { type = "object", additionalProperties = false, properties = {} }
+
+[[events]]
+name = "obs.scene_changed"
+label = "OBS 场景切换了"
+schema = { type = "object", properties = { scene = { type = "string", description = "切换后的场景名称" }, previousScene = { type = ["string", "null"], description = "切换前的场景名称" } }, required = ["scene"] }
+
+[[events]]
+name = "obs.recording_changed"
+label = "OBS 录屏状态变了"
+schema = { type = "object", properties = { active = { type = "boolean", description = "现在是否在录屏" }, state = { type = "string", description = "OBS 录屏状态原文" }, outputPath = { type = ["string", "null"], description = "停止录屏后生成的视频文件路径" } }, required = ["active", "state"] }
+
+[[events]]
+name = "obs.streaming_changed"
+label = "OBS 推流状态变了"
+schema = { type = "object", properties = { active = { type = "boolean", description = "现在是否在推流" }, state = { type = "string", description = "OBS 推流状态原文" } }, required = ["active", "state"] }
+
+[[events]]
+name = "obs.replay_saved"
+label = "OBS 保存了一段高光回放"
+schema = { type = "object", properties = { path = { type = "string", description = "保存的高光回放视频文件路径" } }, required = ["path"] }
+
+[state]
+schema = { type = "object", properties = { connected = { type = "boolean", description = "是否已连上 OBS Studio WebSocket 服务" }, obsVersion = { type = ["string", "null"], description = "OBS Studio 版本号" }, currentScene = { type = ["string", "null"], description = "当前主画面场景名称" }, scenes = { type = "array", items = { type = "string" }, description = "OBS Studio 中已配置的全部场景名称列表" }, recording = { type = "boolean", description = "是否正在录屏" }, recordingTimecode = { type = ["string", "null"], description = "当前录屏已持续的时长码（HH:MM:SS.mmm）" }, streaming = { type = "boolean", description = "是否正在直播推流" }, replayBufferActive = { type = "boolean", description = "回放缓存是否正在运行" }, lastReplayPath = { type = ["string", "null"], description = "最近一次保存的高光回放文件路径" }, lastError = { type = ["string", "null"], description = "最近一次连接或操作失败的原因" } } }
+
+[[pages]]
+uri = "ui://obs/home"
+title = "OBS 控台"
+
+[settings]
+version = 1
+
+[[settings.fields]]
+id = "ws_host"
+type = "string"
+label = "连接地址"
+description = "OBS WebSocket 服务端的主机地址，默认为本机 127.0.0.1"
+default = "127.0.0.1"
+tags = ["OBS", "地址", "WebSocket"]
+
+[[settings.fields]]
+id = "ws_port"
+type = "number"
+label = "端口"
+description = "OBS WebSocket 服务端口，OBS 默认为 4455"
+default = 4455
+min = 1
+max = 65535
+tags = ["OBS", "端口", "WebSocket"]
+
+[[settings.fields]]
+id = "ws_password"
+type = "secret"
+label = "连接口令"
+description = "OBS WebSocket 服务器设置里的连接口令；未开启身份验证时留空"
+tags = ["OBS", "口令"]
+
+[[settings.fields]]
+id = "auto_connect"
+type = "boolean"
+label = "自动连接"
+description = "开启插件后自动连接 OBS Studio，断开或 OBS 未启动时按退避间隔重连"
+default = true
+tags = ["OBS", "自动连接"]
+
+[declares]
+network = ["127.0.0.1"]
+
+[[notices]]
+id = "obs-websocket"
+title = "OBS WebSocket v5 本机连接说明"
+body = "本插件通过 OBS Studio 内置的 obs-websocket v5 协议连接您配置的地址（默认本机 127.0.0.1:4455），用于读取场景与录制状态并执行切场景、录屏、推流与保存回放操作。连接口令由系统密码库保管，不写入日志与配置导出。"
+links = ["https://github.com/obsproject/obs-websocket/blob/master/docs/generated/protocol.md"]
+
+[i18n]
+default = "zh-CN"

@@ -1,0 +1,506 @@
+<!doctype html>
+<html lang="zh-CN" data-display="fullscreen">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>OBS 控台</title>
+<style>
+:root {
+  --bg: var(--color-background-primary, #ffffff);
+  --bg2: var(--color-background-secondary, #f4f5f7);
+  --bg3: var(--color-background-tertiary, #e9ebef);
+  --text: var(--color-text-primary, #16181d);
+  --muted: var(--color-text-secondary, #5f6672);
+  --faint: var(--color-text-tertiary, #8a909b);
+  --border: var(--color-border-primary, #e2e5ea);
+  --ring: var(--color-ring-primary, #3a6fd8);
+  --ok: var(--color-text-success, #1f8a4c);
+  --ok-bg: rgba(31, 138, 76, 0.12);
+  --danger: var(--color-text-danger, #c0392b);
+  --danger-bg: rgba(192, 57, 43, 0.12);
+  --accent: #3a6fd8;
+  --accent-text: #ffffff;
+  --radius: var(--border-radius-md, 8px);
+  --radius-lg: var(--border-radius-lg, 12px);
+  --font: var(--font-sans, system-ui, "Segoe UI", "Microsoft YaHei UI", "PingFang SC", sans-serif);
+  --sm: var(--font-text-sm-size, 13px);
+  --md: var(--font-text-md-size, 14px);
+  color-scheme: light;
+}
+:root[data-theme="dark"] {
+  --bg: var(--color-background-primary, #16181d);
+  --bg2: var(--color-background-secondary, #1f2228);
+  --bg3: var(--color-background-tertiary, #2a2e36);
+  --text: var(--color-text-primary, #eceef2);
+  --muted: var(--color-text-secondary, #a4abb6);
+  --faint: var(--color-text-tertiary, #7b828d);
+  --border: var(--color-border-primary, #30343c);
+  --ring: var(--color-ring-primary, #7aa2ff);
+  --ok: var(--color-text-success, #5fd08f);
+  --ok-bg: rgba(95, 208, 143, 0.14);
+  --danger: var(--color-text-danger, #ff7a6b);
+  --danger-bg: rgba(255, 122, 107, 0.15);
+  --accent: #5b8def;
+  --accent-text: #ffffff;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; background: var(--bg); color: var(--text); font: var(--md)/1.5 var(--font); }
+body { padding: 16px 18px 20px; max-width: 820px; }
+button { font: inherit; color: inherit; }
+button:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
+header { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 14px; }
+h1 { font-size: 17px; font-weight: 600; margin: 0; }
+.ver { color: var(--faint); font-size: 12px; }
+.spacer { flex: 1; }
+.badge {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 2px 10px; border-radius: 999px; font-size: 12px; font-weight: 600;
+  background: var(--bg2); color: var(--muted);
+}
+.badge.ok { background: var(--ok-bg); color: var(--ok); }
+.badge.off { background: var(--danger-bg); color: var(--danger); }
+.dot { width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+.btn {
+  border: 1px solid var(--border); background: var(--bg);
+  padding: 5px 11px; border-radius: var(--radius); cursor: pointer; font-size: var(--sm);
+  transition: background 0.12s ease;
+}
+.btn:hover:not(:disabled) { background: var(--bg2); }
+.btn:disabled { opacity: 0.5; cursor: not-allowed; }
+.btn.primary {
+  background: var(--accent); color: var(--accent-text); border-color: transparent; font-weight: 600;
+}
+.btn.primary:hover:not(:disabled) { filter: brightness(1.06); background: var(--accent); }
+.btn.danger {
+  background: var(--danger-bg); color: var(--danger); border-color: transparent; font-weight: 600;
+}
+.banner {
+  background: var(--bg2); border: 1px solid var(--border); border-radius: var(--radius-lg);
+  padding: 12px 14px; margin-bottom: 14px; font-size: var(--sm); color: var(--muted);
+  display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+}
+.banner.error { border-color: var(--danger); color: var(--danger); background: var(--danger-bg); }
+.hero {
+  background: var(--bg2); border: 1px solid var(--border); border-radius: var(--radius-lg);
+  padding: 14px 16px; margin-bottom: 14px;
+  display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap;
+}
+.hero-info { min-width: 0; flex: 1; }
+.hero-label { font-size: 12px; color: var(--muted); }
+.hero-scene { font-size: 18px; font-weight: 600; margin-top: 2px; word-break: break-word; }
+.replay-btn {
+  padding: 9px 18px; font-size: 14px; border-radius: var(--radius);
+  display: inline-flex; align-items: center; gap: 8px;
+}
+.section { margin-bottom: 16px; }
+.section-head {
+  display: flex; align-items: center; justify-content: space-between;
+  font-size: var(--sm); font-weight: 600; color: var(--muted); margin-bottom: 8px;
+}
+.cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px; }
+.card {
+  background: var(--bg2); border: 1px solid var(--border); border-radius: var(--radius-lg);
+  padding: 12px 14px; display: flex; flex-direction: column; gap: 8px;
+}
+.card-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.card-title { font-weight: 600; font-size: var(--sm); }
+.card-state { font-size: 12px; color: var(--muted); }
+.card-state.active { color: var(--ok); font-weight: 600; }
+.card-state.rec { color: var(--danger); font-weight: 600; }
+.card-sub { font-size: 12px; color: var(--faint); font-variant-numeric: tabular-nums; min-height: 18px; }
+.scenes { display: flex; flex-wrap: wrap; gap: 8px; }
+.scene-btn {
+  border: 1px solid var(--border); background: var(--bg2);
+  padding: 7px 13px; border-radius: var(--radius); cursor: pointer; font-size: var(--sm);
+}
+.scene-btn:hover:not(:disabled) { background: var(--bg3); }
+.scene-btn[aria-pressed="true"] {
+  background: var(--accent); color: var(--accent-text); border-color: transparent; font-weight: 600;
+}
+.clips {
+  background: var(--bg2); border: 1px solid var(--border); border-radius: var(--radius-lg);
+  padding: 6px 12px;
+}
+.clip {
+  padding: 7px 2px; border-bottom: 1px solid var(--border); font-size: var(--sm);
+  word-break: break-all; display: flex; align-items: center; justify-content: space-between; gap: 8px;
+}
+.clip:last-child { border-bottom: 0; }
+.empty { color: var(--faint); font-size: var(--sm); padding: 8px 2px; }
+.toast { font-size: 12px; color: var(--muted); margin-top: 6px; min-height: 18px; }
+.toast.error { color: var(--danger); }
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script id="i18n-en" type="application/json">{{EN_MESSAGES}}</script>
+<script>
+"use strict";
+(function () {
+  var VERSION = "{{VERSION}}";
+  var PROTOCOL = "2026-01-26";
+  var EN_MESSAGES = {};
+  try {
+    EN_MESSAGES = JSON.parse(document.getElementById("i18n-en").textContent || "{}");
+  } catch (_) {}
+
+  var lang = "zh";
+  function t(key) {
+    if (lang === "en" && EN_MESSAGES[key]) return EN_MESSAGES[key];
+    return key;
+  }
+
+  var nextId = 1;
+  var pending = {};
+  function send(msg) { window.parent.postMessage(msg, "*"); }
+  function request(method, params, timeoutMs) {
+    var id = nextId++;
+    send({ jsonrpc: "2.0", id: id, method: method, params: params || {} });
+    return new Promise(function (resolve, reject) {
+      pending[id] = { resolve: resolve, reject: reject };
+      setTimeout(function () {
+        if (pending[id]) { delete pending[id]; reject(new Error("timeout: " + method)); }
+      }, timeoutMs || 15000);
+    });
+  }
+  function notify(method, params) { send({ jsonrpc: "2.0", method: method, params: params || {} }); }
+  function respond(id, result) { send({ jsonrpc: "2.0", id: id, result: result }); }
+
+  var handlers = {};
+  window.addEventListener("message", function (event) {
+    if (event.source !== window.parent) return;
+    var m = event.data;
+    if (!m || m.jsonrpc !== "2.0") return;
+    if (m.method === undefined && m.id !== undefined) {
+      var p = pending[m.id];
+      if (!p) return;
+      delete pending[m.id];
+      if (m.error) p.reject(new Error(m.error.message || "error"));
+      else p.resolve(m.result);
+      return;
+    }
+    if (typeof m.method !== "string") return;
+    var handler = handlers[m.method];
+    var result = handler ? handler(m.params || {}) : undefined;
+    if (m.id !== undefined) {
+      if (handler || m.method === "ping") respond(m.id, result || {});
+      else send({ jsonrpc: "2.0", id: m.id, error: { code: -32601, message: "Method not found" } });
+    }
+  });
+
+  function resultText(result) {
+    var block = (result && result.content || []).filter(function (c) { return c.type === "text"; })[0];
+    return block ? String(block.text) : "";
+  }
+  function callTool(name, args) {
+    return request("tools/call", { name: name, arguments: args || {} }).then(function (result) {
+      if (result && result.isError) throw new Error(resultText(result) || "tool error");
+      return result;
+    });
+  }
+
+  var context = {};
+  function applyContext(patch) {
+    if (!patch) return;
+    for (var k in patch) context[k] = patch[k];
+    var html = document.documentElement;
+    if (patch.theme === "dark" || patch.theme === "light") {
+      html.dataset.theme = patch.theme;
+      html.style.colorScheme = patch.theme;
+    }
+    var vars = patch.styles && patch.styles.variables;
+    if (vars) for (var name in vars) if (vars[name]) html.style.setProperty(name, vars[name]);
+    if (patch.locale) {
+      lang = /^en\b/i.test(patch.locale) ? "en" : "zh";
+      html.lang = lang === "en" ? "en" : "zh-CN";
+    }
+    if (patch.displayMode) html.dataset.display = patch.displayMode;
+  }
+
+  var lastW = 0, lastH = 0, scheduled = false;
+  function reportSize() {
+    if (scheduled) return;
+    scheduled = true;
+    requestAnimationFrame(function () {
+      scheduled = false;
+      var html = document.documentElement;
+      var saved = html.style.height;
+      html.style.height = "max-content";
+      var h = Math.ceil(html.getBoundingClientRect().height);
+      html.style.height = saved;
+      var w = Math.ceil(window.innerWidth);
+      if (w !== lastW || h !== lastH) {
+        lastW = w; lastH = h;
+        notify("ui/notifications/size-changed", { width: w, height: h });
+      }
+    });
+  }
+
+  function el(tag, props, children) {
+    var node = document.createElement(tag);
+    if (props) for (var k in props) {
+      if (k === "text") node.textContent = props[k];
+      else if (k === "class") node.className = props[k];
+      else if (k.slice(0, 2) === "on") node.addEventListener(k.slice(2), props[k]);
+      else node.setAttribute(k, props[k]);
+    }
+    (children || []).forEach(function (c) { if (c) node.appendChild(c); });
+    return node;
+  }
+
+  var ui = {
+    status: {
+      connected: false,
+      obsVersion: null,
+      currentScene: null,
+      scenes: [],
+      recording: false,
+      recordingTimecode: null,
+      streaming: false,
+      replayBufferActive: false,
+      lastReplayPath: null,
+      recentReplays: [],
+      lastError: null
+    },
+    busy: "",
+    toast: "",
+    toastErr: false
+  };
+
+  var root = document.getElementById("app");
+
+  function setToast(msg, isErr) {
+    ui.toast = msg || "";
+    ui.toastErr = Boolean(isErr);
+    render();
+  }
+
+  function refreshStatus() {
+    return callTool("obs.status", {}).then(function (res) {
+      if (res && res.structuredContent) {
+        ui.status = res.structuredContent;
+      }
+      render();
+    }, function (err) {
+      setToast(err.message, true);
+    });
+  }
+
+  function runAction(key, toolName, args) {
+    ui.busy = key;
+    ui.toast = "";
+    ui.toastErr = false;
+    render();
+    return callTool(toolName, args).then(function (res) {
+      ui.busy = "";
+      var msg = resultText(res) || t("操作成功");
+      ui.toast = msg;
+      ui.toastErr = false;
+      return refreshStatus();
+    }, function (err) {
+      ui.busy = "";
+      setToast(err.message, true);
+    });
+  }
+
+  function openSettings() {
+    request("ui/open-link", { url: "ui://kotone/obs/settings" }).catch(function () {
+      setToast(t("请前往插件的「设置」分页配置地址、端口与连接口令。"), false);
+    });
+  }
+
+  function render() {
+    var s = ui.status;
+    var connected = Boolean(s.connected);
+    root.textContent = "";
+
+    var badgeText = connected ? t("已连接") : t("未连接");
+    var header = el("header", null, [
+      el("h1", { text: t("OBS 控台") }),
+      el("span", { class: "badge " + (connected ? "ok" : "off") }, [
+        el("span", { class: "dot" }),
+        document.createTextNode(badgeText)
+      ]),
+      s.obsVersion ? el("span", { class: "ver", text: "OBS " + s.obsVersion }) : null,
+      el("span", { class: "spacer" }),
+      el("button", { type: "button", class: "btn", text: t("刷新"), onclick: function () { refreshStatus(); } }),
+      el("button", { type: "button", class: "btn", text: t("连接设置"), onclick: openSettings })
+    ]);
+    root.appendChild(header);
+
+    if (!connected) {
+      var msg = t("未连接到 OBS Studio，请确认 OBS 已启动且在“工具 → WebSocket 服务器设置”中开启服务。");
+      var errText = s.lastError ? (msg + " (" + s.lastError + ")") : msg;
+      root.appendChild(el("div", { class: "banner error" }, [
+        el("span", { text: errText }),
+        el("button", { type: "button", class: "btn", text: t("连接设置"), onclick: openSettings })
+      ]));
+    }
+
+    var saveLabel = ui.busy === "save_replay"
+      ? t("保存中…")
+      : t("保存高光回放");
+    var hero = el("div", { class: "hero" }, [
+      el("div", { class: "hero-info" }, [
+        el("div", { class: "hero-label", text: t("当前场景") }),
+        el("div", { class: "hero-scene", text: s.currentScene || "—" })
+      ]),
+      el("button", {
+        type: "button",
+        class: "btn primary replay-btn",
+        disabled: (!connected || !s.replayBufferActive || ui.busy === "save_replay") ? "disabled" : null,
+        text: saveLabel,
+        onclick: function () { runAction("save_replay", "obs.save_replay", {}); }
+      })
+    ]);
+    if (!connected || !s.replayBufferActive || ui.busy === "save_replay") {
+      hero.querySelector("button").disabled = true;
+    } else {
+      hero.querySelector("button").removeAttribute("disabled");
+    }
+    root.appendChild(hero);
+
+    // Output controls: Record, Stream, Replay Buffer
+    var cards = el("div", { class: "section cards" }, [
+      controlCard(
+        t("录屏"),
+        s.recording ? t("运行中") : t("未开启"),
+        s.recording ? "rec" : "",
+        s.recordingTimecode || "",
+        s.recording ? t("停止录屏") : t("开始录屏"),
+        s.recording ? "danger" : "primary",
+        !connected || ui.busy === "record",
+        function () { runAction("record", "obs.record", { action: s.recording ? "stop" : "start" }); }
+      ),
+      controlCard(
+        t("推流"),
+        s.streaming ? t("运行中") : t("未开启"),
+        s.streaming ? "active" : "",
+        "",
+        s.streaming ? t("停止推流") : t("开始推流"),
+        s.streaming ? "danger" : "",
+        !connected || ui.busy === "stream",
+        function () { runAction("stream", "obs.stream", { action: s.streaming ? "stop" : "start" }); }
+      ),
+      controlCard(
+        t("回放缓存"),
+        s.replayBufferActive ? t("运行中") : t("未开启"),
+        s.replayBufferActive ? "active" : "",
+        "",
+        s.replayBufferActive ? t("关闭缓存") : t("开启缓存"),
+        s.replayBufferActive ? "danger" : "",
+        !connected || ui.busy === "replay",
+        function () { runAction("replay", "obs.replay_buffer", { action: s.replayBufferActive ? "stop" : "start" }); }
+      )
+    ]);
+    root.appendChild(cards);
+
+    // Scenes
+    var sceneSection = el("div", { class: "section" }, [
+      el("div", { class: "section-head" }, [el("span", { text: t("场景列表") })])
+    ]);
+    var scenes = Array.isArray(s.scenes) ? s.scenes : [];
+    if (!scenes.length) {
+      sceneSection.appendChild(el("div", { class: "empty", text: t("暂无可用场景") }));
+    } else {
+      var list = el("div", { class: "scenes" });
+      scenes.forEach(function (name) {
+        var b = el("button", {
+          type: "button",
+          class: "scene-btn",
+          "aria-pressed": String(name === s.currentScene),
+          text: name,
+          onclick: function () { runAction("scene", "obs.switch_scene", { scene: name }); }
+        });
+        if (!connected || ui.busy === "scene") b.disabled = true;
+        list.appendChild(b);
+      });
+      sceneSection.appendChild(list);
+    }
+    root.appendChild(sceneSection);
+
+    // Recent saved replay clips
+    var clips = Array.isArray(s.recentReplays) && s.recentReplays.length
+      ? s.recentReplays
+      : (s.lastReplayPath ? [s.lastReplayPath] : []);
+    var clipBox = el("div", { class: "clips" });
+    if (!clips.length) {
+      clipBox.appendChild(el("div", { class: "empty", text: t("暂无高光切片记录") }));
+    } else {
+      clips.forEach(function (path) {
+        clipBox.appendChild(el("div", { class: "clip" }, [
+          el("span", { text: path })
+        ]));
+      });
+    }
+    root.appendChild(el("div", { class: "section" }, [
+      el("div", { class: "section-head" }, [el("span", { text: t("最近回放切片") })]),
+      clipBox
+    ]));
+
+    if (ui.toast) {
+      root.appendChild(el("div", { class: "toast" + (ui.toastErr ? " error" : ""), text: ui.toast }));
+    }
+    reportSize();
+  }
+
+  function controlCard(title, stateLabel, stateClass, subText, btnText, btnVariant, disabled, onclick) {
+    var btn = el("button", {
+      type: "button",
+      class: "btn" + (btnVariant ? " " + btnVariant : ""),
+      text: btnText,
+      onclick: onclick
+    });
+    if (disabled) btn.disabled = true;
+    return el("div", { class: "card" }, [
+      el("div", { class: "card-top" }, [
+        el("span", { class: "card-title", text: title }),
+        el("span", { class: "card-state " + stateClass, text: stateLabel })
+      ]),
+      el("div", { class: "card-sub", text: subText }),
+      btn
+    ]);
+  }
+
+  var pollTimer = null;
+  function startPolling() {
+    if (pollTimer) clearInterval(pollTimer);
+    pollTimer = setInterval(function () {
+      if (!document.hidden && !ui.busy) refreshStatus();
+    }, 3000);
+  }
+
+  handlers["ui/notifications/host-context-changed"] = function (params) {
+    applyContext(params);
+    render();
+  };
+  handlers["ui/resource-teardown"] = function () {
+    if (pollTimer) { clearInterval(pollTimer); pollTimer = null; }
+    return {};
+  };
+
+  if (window.parent === window) {
+    root.textContent = t("这是一个 MCP App 页面，请在支持 MCP Apps 的宿主（如 Kotone）中打开。");
+    return;
+  }
+
+  request("ui/initialize", {
+    protocolVersion: PROTOCOL,
+    appInfo: { name: "kotone-plugin-obs", version: VERSION },
+    appCapabilities: { availableDisplayModes: ["inline", "fullscreen"] }
+  }, 10000).then(function (init) {
+    applyContext(init && init.hostContext);
+    notify("ui/notifications/initialized", {});
+    render();
+    new ResizeObserver(reportSize).observe(document.documentElement);
+    refreshStatus();
+    startPolling();
+  }, function () {
+    root.textContent = t("这是一个 MCP App 页面，请在支持 MCP Apps 的宿主（如 Kotone）中打开。");
+  });
+})();
+</script>
+</body>
+</html>
