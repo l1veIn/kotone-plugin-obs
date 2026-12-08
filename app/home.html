@@ -110,6 +110,7 @@ h1 { font-size: 17px; font-weight: 600; margin: 0; }
 .card-state.active { color: var(--ok); font-weight: 600; }
 .card-state.rec { color: var(--danger); font-weight: 600; }
 .card-sub { font-size: 12px; color: var(--faint); font-variant-numeric: tabular-nums; min-height: 18px; }
+.card > .btn { margin-top: auto; }
 .scenes { display: flex; flex-wrap: wrap; gap: 8px; }
 .scene-btn {
   border: 1px solid var(--border); background: var(--bg2);
@@ -277,12 +278,17 @@ h1 { font-size: 17px; font-weight: 600; margin: 0; }
     render();
   }
 
-  function refreshStatus() {
+  function refreshStatus(forceRender) {
     return callTool("obs.status", {}).then(function (res) {
+      var changed = false;
       if (res && res.structuredContent) {
-        ui.status = res.structuredContent;
+        var nextJson = JSON.stringify(res.structuredContent);
+        if (nextJson !== JSON.stringify(ui.status)) {
+          ui.status = res.structuredContent;
+          changed = true;
+        }
       }
-      render();
+      if (forceRender || changed) render();
     }, function (err) {
       setToast(err.message, true);
     });
@@ -298,7 +304,7 @@ h1 { font-size: 17px; font-weight: 600; margin: 0; }
       var msg = resultText(res) || t("操作成功");
       ui.toast = msg;
       ui.toastErr = false;
-      return refreshStatus();
+      return refreshStatus(true);
     }, function (err) {
       ui.busy = "";
       setToast(err.message, true);
@@ -325,7 +331,7 @@ h1 { font-size: 17px; font-weight: 600; margin: 0; }
       ]),
       s.obsVersion ? el("span", { class: "ver", text: "OBS " + s.obsVersion }) : null,
       el("span", { class: "spacer" }),
-      el("button", { type: "button", class: "btn", text: t("刷新"), onclick: function () { refreshStatus(); } }),
+      el("button", { type: "button", class: "btn", text: t("刷新"), onclick: function () { refreshStatus(true); } }),
       el("button", { type: "button", class: "btn", text: t("连接设置"), onclick: openSettings })
     ]);
     root.appendChild(header);
@@ -388,7 +394,7 @@ h1 { font-size: 17px; font-weight: 600; margin: 0; }
         t("回放缓存"),
         s.replayBufferActive ? t("运行中") : t("未开启"),
         s.replayBufferActive ? "active" : "",
-        "",
+        s.replayBufferActive ? "" : t("需先在 OBS「设置 → 输出」中勾选启用回放缓存"),
         s.replayBufferActive ? t("关闭缓存") : t("开启缓存"),
         s.replayBufferActive ? "danger" : "",
         !connected || ui.busy === "replay",

@@ -3,7 +3,7 @@ kotone = ">=0.2"
 bridge_api = 1
 id = "obs"
 name = "OBS 控台"
-version = "0.2.0"
+version = "0.2.1"
 description = "连接本机 OBS Studio（obs-websocket v5）：切场景、开停录屏与推流、保存高光回放"
 activation = "always"
 

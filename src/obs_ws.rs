@@ -35,6 +35,8 @@ pub mod op {
     pub const REQUEST_RESPONSE: u8 = 7;
 }
 
+pub const REPLAY_BUFFER_UNAVAILABLE_MSG: &str = "OBS 未启用回放缓存：请先在 OBS Studio 打开「设置 → 输出 → 回放缓存」，勾选「启用回放缓存」并点击确定，再回到这里开启。";
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum ObsError {
     NotConnected(String),
@@ -47,10 +49,42 @@ impl std::fmt::Display for ObsError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
             ObsError::NotConnected(msg) => f.write_str(msg),
-            ObsError::Rpc { code, message } => write!(f, "OBS 返回错误（{code}）：{message}"),
+            ObsError::Rpc { code, message } => {
+                if message == REPLAY_BUFFER_UNAVAILABLE_MSG {
+                    f.write_str(message)
+                } else {
+                    write!(f, "OBS 返回错误（{code}）：{message}")
+                }
+            }
             ObsError::Timeout => f.write_str("等待 OBS 响应超时"),
             ObsError::Protocol(msg) => write!(f, "OBS 协议错误：{msg}"),
         }
+    }
+}
+
+fn format_rpc_error(request_type: &str, status: &RequestStatus) -> ObsError {
+    let comment = status.comment.as_deref().unwrap_or("");
+    let is_replay_request = matches!(
+        request_type,
+        "StartReplayBuffer" | "SaveReplayBuffer" | "GetReplayBufferStatus"
+    );
+    let is_replay_unavailable = status.code == 604
+        || (is_replay_request
+            && (comment.contains("Replay buffer is not available")
+                || comment.contains("OutputNotRunning")));
+    if is_replay_unavailable {
+        return ObsError::Rpc {
+            code: status.code,
+            message: REPLAY_BUFFER_UNAVAILABLE_MSG.to_string(),
+        };
+    }
+    let msg = status
+        .comment
+        .clone()
+        .unwrap_or_else(|| format!("请求 {request_type} 失败"));
+    ObsError::Rpc {
+        code: status.code,
+        message: msg,
     }
 }
 
@@ -523,14 +557,10 @@ impl ObsClient {
                         if resp.request_status.result {
                             let _ = tx.send(Ok(resp.response_data.unwrap_or(Value::Null)));
                         } else {
-                            let msg = resp
-                                .request_status
-                                .comment
-                                .unwrap_or_else(|| format!("请求 {} 失败", resp.request_type));
-                            let _ = tx.send(Err(ObsError::Rpc {
-                                code: resp.request_status.code,
-                                message: msg,
-                            }));
+                            let _ = tx.send(Err(format_rpc_error(
+                                &resp.request_type,
+                                &resp.request_status,
+                            )));
                         }
                     }
                 }
@@ -1102,6 +1132,70 @@ mod tests {
         assert_eq!(
             client.state_snapshot().last_replay_path.as_deref(),
             Some("C:/Videos/Replay 2026-12-08.mp4")
+        );
+    }
+
+    #[test]
+    fn replay_buffer_604_and_unavailable_errors_map_to_friendly_guidance() {
+        let client = ObsClient::new(ObsConfig::default());
+        let (tx, mut rx) = oneshot::channel();
+        {
+            client
+                .inner
+                .pending
+                .lock()
+                .unwrap()
+                .insert("req-604".to_string(), tx);
+        }
+        client.handle_frame(WsFrame {
+            op: op::REQUEST_RESPONSE,
+            d: json!({
+                "requestType": "StartReplayBuffer",
+                "requestId": "req-604",
+                "requestStatus": {
+                    "result": false,
+                    "code": 604,
+                    "comment": "Replay buffer is not available."
+                }
+            }),
+        });
+        let err = rx.try_recv().unwrap().unwrap_err();
+        assert_eq!(err.to_string(), REPLAY_BUFFER_UNAVAILABLE_MSG);
+
+        let err_output_not_running = format_rpc_error(
+            "SaveReplayBuffer",
+            &RequestStatus {
+                result: false,
+                code: 501,
+                comment: Some("OutputNotRunning".to_string()),
+            },
+        );
+        assert_eq!(
+            err_output_not_running.to_string(),
+            REPLAY_BUFFER_UNAVAILABLE_MSG
+        );
+
+        let err_get_status = format_rpc_error(
+            "GetReplayBufferStatus",
+            &RequestStatus {
+                result: false,
+                code: 600,
+                comment: Some("Replay buffer is not available.".to_string()),
+            },
+        );
+        assert_eq!(err_get_status.to_string(), REPLAY_BUFFER_UNAVAILABLE_MSG);
+
+        let other_err = format_rpc_error(
+            "SetCurrentProgramScene",
+            &RequestStatus {
+                result: false,
+                code: 600,
+                comment: Some("No scene was found by that name.".to_string()),
+            },
+        );
+        assert_eq!(
+            other_err.to_string(),
+            "OBS 返回错误（600）：No scene was found by that name."
         );
     }
 }

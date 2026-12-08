@@ -54,5 +54,6 @@
   "请前往插件的「设置」分页配置地址、端口与连接口令。": "Please configure the WebSocket host, port, and password in the plugin Settings tab.",
   "未连接到 OBS Studio，请确认 OBS 已启动且在“工具 → WebSocket 服务器设置”中开启服务。": "Not connected to OBS Studio. Make sure OBS Studio is running and WebSocket Server is enabled under Tools.",
   "操作成功": "Done",
-  "这是一个 MCP App 页面，请在支持 MCP Apps 的宿主（如 Kotone）中打开。": "This is an MCP App. Open it inside a host that supports MCP Apps (such as Kotone)."
+  "这是一个 MCP App 页面，请在支持 MCP Apps 的宿主（如 Kotone）中打开。": "This is an MCP App. Open it inside a host that supports MCP Apps (such as Kotone).",
+  "需先在 OBS「设置 → 输出」中勾选启用回放缓存": "Enable Replay Buffer in OBS Settings → Output first"
 }

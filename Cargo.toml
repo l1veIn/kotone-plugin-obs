@@ -1,6 +1,6 @@
 [package]
 name = "kotone-plugin-obs"
-version = "0.2.0"
+version = "0.2.1"
 description = "Kotone 插件：OBS Studio 控台与自动高光切片（obs-websocket v5）"
 edition = "2021"
 rust-version = "1.88"
